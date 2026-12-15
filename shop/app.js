@@ -1,5 +1,5 @@
 import { filterProducts } from "./search.js";
-import { addItem, removeItem, setQuantity } from "./cart.js";
+import { addItem, removeItem, setQuantity, summarize } from "./cart.js";
 
 const productList = document.querySelector("#products");
 const message = document.querySelector("#message");
@@ -73,52 +73,56 @@ function renderProducts(products) {
 }
 
 function renderCart() {
+  const totals = summarize(state.cart, [...productsById.values()]);
+
   if (state.cart.length === 0) {
-    cartList.replaceChildren();
-    summary.textContent = "장바구니가 비어 있습니다.";
-    return;
+    const emptyMessage = document.createElement("li");
+    emptyMessage.textContent = "장바구니가 비어 있습니다.";
+    cartList.replaceChildren(emptyMessage);
+  } else {
+    const rows = state.cart.map((item) => {
+      const product = productsById.get(item.productId);
+      if (!product) {
+        throw new Error(`상품 정보를 찾을 수 없습니다: ${item.productId}`);
+      }
+
+      const row = document.createElement("li");
+      const description = document.createElement("span");
+      description.textContent =
+        `${product.name} - ${formatPrice.format(product.price)}원`;
+
+      const quantityId = `cart-quantity-${item.productId}`;
+      const quantityLabel = document.createElement("label");
+      quantityLabel.htmlFor = quantityId;
+      quantityLabel.textContent = `${product.name} 수량`;
+
+      const quantityInput = document.createElement("input");
+      quantityInput.id = quantityId;
+      quantityInput.type = "number";
+      quantityInput.min = "1";
+      quantityInput.max = "99";
+      quantityInput.step = "1";
+      quantityInput.value = String(item.quantity);
+      quantityInput.addEventListener("change", () => {
+        update(() => setQuantity(state.cart, item.productId, Number(quantityInput.value)));
+      });
+
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.textContent = `${product.name} 삭제`;
+      removeButton.addEventListener("click", () => {
+        update(() => removeItem(state.cart, item.productId));
+      });
+
+      row.append(description, quantityLabel, quantityInput, removeButton);
+      return row;
+    });
+
+    cartList.replaceChildren(...rows);
   }
 
-  const rows = state.cart.map((item) => {
-    const product = productsById.get(item.productId);
-    if (!product) {
-      throw new Error(`상품 정보를 찾을 수 없습니다: ${item.productId}`);
-    }
-
-    const row = document.createElement("li");
-    const description = document.createElement("span");
-    description.textContent =
-      `${product.name} - ${formatPrice.format(product.price)}원`;
-
-    const quantityId = `cart-quantity-${item.productId}`;
-    const quantityLabel = document.createElement("label");
-    quantityLabel.htmlFor = quantityId;
-    quantityLabel.textContent = `${product.name} 수량`;
-
-    const quantityInput = document.createElement("input");
-    quantityInput.id = quantityId;
-    quantityInput.type = "number";
-    quantityInput.min = "1";
-    quantityInput.max = "99";
-    quantityInput.step = "1";
-    quantityInput.value = String(item.quantity);
-    quantityInput.addEventListener("change", () => {
-      update(() => setQuantity(state.cart, item.productId, Number(quantityInput.value)));
-    });
-
-    const removeButton = document.createElement("button");
-    removeButton.type = "button";
-    removeButton.textContent = `${product.name} 삭제`;
-    removeButton.addEventListener("click", () => {
-      update(() => removeItem(state.cart, item.productId));
-    });
-
-    row.append(description, quantityLabel, quantityInput, removeButton);
-    return row;
-  });
-
-  cartList.replaceChildren(...rows);
-  summary.textContent = "";
+  summary.textContent =
+    `소계 ${formatPrice.format(totals.subtotal)}원 · 배송비 ${formatPrice.format(totals.shipping)}원 · 합계 ${formatPrice.format(totals.payable)}원`;
 }
 
 function update(change) {
