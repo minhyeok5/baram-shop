@@ -1,5 +1,5 @@
 export const MIN_QTY = 1;
-export const MAX_QTY = 99;
+export const MAX_QTY = 999;
 export const FREE_SHIPPING_MIN = 30000;
 export const SHIPPING_FEE = 3000;
 
