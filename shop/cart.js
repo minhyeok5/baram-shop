@@ -68,7 +68,7 @@ export function total(lines) {
 }
 
 export function shippingFee(subtotal) {
-  if (subtotal === 0 || subtotal >= FREE_SHIPPING_MIN) {
+  if (subtotal === 0 || subtotal > FREE_SHIPPING_MIN) {
     return 0;
   }
   return SHIPPING_FEE;
